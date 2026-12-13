@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BoxScan AI — Smart Box &amp; Inventory Tracker</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131b31;
+      --surface-2: #1b2644;
+      --text: #f3f6fc;
+      --muted: #9fb0d0;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(255, 255, 255, 0.1);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(180deg, var(--bg) 0%, #0f172a 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .pill.ok {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .pill.warn {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      margin-top: 10px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      transition: transform 0.06s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #061326;
+      border-color: transparent;
+    }
+
+    button.success {
+      background: var(--accent-2);
+      color: #052010;
+      border-color: transparent;
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .box-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .box-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .box-title {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .box-loc {
+      font-size: 0.82rem;
+      color: var(--accent);
+    }
+
+    .items-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .tag {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      display: none;
+      z-index: 999;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    .small {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      header, .grid:first-of-type, .no-print, .toast { display: none !important; }
+      .card, .box-item { background: #fff; color: #000; border: 1px solid #000; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>BoxScan AI <span class="badge">Cloud-Ready + Local Backup</span></h1>
+        <div class="small">Track boxes, locations, items, and voice notes without losing data if a device is lost or broken.</div>
+      </div>
+      <div class="status-bar">
+        <span id="cloudStatus" class="pill warn">Cloud Sync: Local Mode</span>
+        <span id="lastSaved" class="pill">Saved: Not yet</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>1. Add Box &amp; Location</h2>
+        <label for="boxCode">Box ID / Label</label>
+        <input id="boxCode" type="text" placeholder="e.g., BOX-01 or Kitchen Tote A" />
+
+        <label for="boxLocation">Location / Storage Spot</label>
+        <input id="boxLocation" type="text" placeholder="e.g., Basement Shelf 2, Closet, Unit 14" />
+
+        <label for="boxNotes">Notes</label>
+        <input id="boxNotes" type="text" placeholder="Optional details (fragile, seasonal, etc.)" />
+
+        <div class="btn-row">
+          <button class="primary" onclick="addBox()">Save Box</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Add Item to Box (With Voice Input)</h2>
+        <label for="targetBoxSelect">Select Box</label>
+        <select id="targetBoxSelect"></select>
+
+        <label for="itemName">Item Name</label>
+        <input id="itemName" type="text" placeholder="e.g., Power cables, winter gloves, tools" />
+
+        <label for="itemDesc">Description / Voice Note</label>
+        <textarea id="itemDesc" placeholder="Type details or tap Speak Description..."></textarea>
+
+        <div class="btn-row">
+          <button class="success" onclick="addItem()">Add Item</button>
+          <button type="button" onclick="startVoiceInput()">🎤 Speak Description</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section class="card no-print">
+        <h2>3. Cloud Endpoint &amp; Backup / App Code Safety</h2>
+        <p class="small">
+          Connect a cloud sync webhook/endpoint (such as a Google Apps Script web app or Firebase/REST endpoint) for automatic cloud saves, or export/import JSON backups and download this HTML file to Google Drive.
+        </p>
+
+        <label for="cloudUrl">Cloud Sync Endpoint URL (Optional)</label>
+        <input id="cloudUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+
+        <div class="btn-row">
+          <button onclick="saveCloudConfig()">Save Cloud URL</button>
+          <button class="primary" onclick="syncToCloud()">☁️ Sync Now</button>
+          <button onclick="exportJsonBackup()">⬇️ Export JSON</button>
+          <button onclick="triggerJsonImport()">⬆️ Import JSON</button>
+          <button onclick="downloadHtmlApp()">💾 Download HTML</button>
+          <button onclick="window.print()">🖨️ Print Labels</button>
+        </div>
+        <input id="jsonFileInput" type="file" accept=".json,application/json" style="display:none" onchange="handleJsonImport(event)" />
+      </section>
+
+      <section class="card">
+        <h2>4. Search Inventory</h2>
+        <label for="searchInput">Filter by Box, Location, or Item</label>
+        <input id="searchInput" type="text" placeholder="Search boxes, shelves, or items..." oninput="renderBoxes()" />
+        <p id="summaryStats" class="small" style="margin-top: 12px;">0 boxes • 0 items</p>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Saved Boxes &amp; Items</h2>
+      <div id="boxList" class="box-list"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "boxscan_ai_inventory_v1";
+    const CONFIG_KEY = "boxscan_ai_cloud_config_v1";
+
+    let state = loadState();
+    let cloudConfig = loadCloudConfig();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.boxes)) {
+            return {
+              boxes: parsed.boxes,
+              lastSaved: parsed.lastSaved || null
+            };
+          }
+        }
+      } catch (e) {
+        console.error("Failed to load local inventory:", e);
+      }
+      return { boxes: [], lastSaved: null };
+    }
+
+    function loadCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CONFIG_KEY);
+        return raw ? JSON.parse(raw) : { endpoint: "", lastCloudSync: null };
+      } catch (e) {
+        return { endpoint: "", lastCloudSync: null };
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.style.display = "none";
+      }, 3000);
+    }
+
+    function updateStatusUI() {
+      const cloudEl = document.getElementById("cloudStatus");
+      const savedEl = document.getElementById("lastSaved");
+
+      if (cloudConfig.endpoint) {
+        cloudEl.textContent = cloudConfig.lastCloudSync
+          ? "Cloud Sync: Configured (" + cloudConfig.lastCloudSync + ")"
+          : "Cloud Sync: Ready";
+        cloudEl.className = "pill ok";
+      } else {
+        cloudEl.textContent = "Cloud Sync: Local Mode";
+        cloudEl.className = "pill warn";
+      }
+
+      savedEl.textContent = state.lastSaved
+        ? "Saved: " + state.lastSaved
+        : "Saved: Not yet";
+    }
+
+    function saveState(autoSync = true) {
+      state.lastSaved = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error("LocalStorage save error:", e);
+      }
+      updateStatusUI();
+      if (autoSync && cloudConfig.endpoint) {
+        syncToCloud(true);
+      }
+    }
+
+    function saveCloudConfig() {
+      const url = document.getElementById("cloudUrl").value.trim();
+      cloudConfig.endpoint = url;
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(cloudConfig));
+      updateStatusUI();
+      showToast(url ? "Cloud sync endpoint saved." : "Cloud endpoint cleared (Local Mode).");
+    }
+
+    async function syncToCloud(silent = false) {
+      if (!cloudConfig.endpoint) {
+        if (!silent) showToast("Add a Cloud Sync Endpoint URL first or export JSON to Google Drive.");
+        return;
+      }
+      try {
+        const res = await fetch(cloudConfig.endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            app: "BoxScan AI",
+            updatedAt: new Date().toISOString(),
+            boxes: state.boxes
+          })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        cloudConfig.lastCloudSync = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        localStorage.setItem(CONFIG_KEY, JSON.stringify(cloudConfig));
+        updateStatusUI();
+        if (!silent) showToast("Synced inventory to cloud endpoint.");
+      } catch (err) {
+        if (!silent) showToast("Cloud sync failed—your local & JSON backup options remain intact.");
+      }
+    }
+
+    function addBox() {
+      const code = document.getElementById("boxCode").value.trim();
+      const location = document.getElementById("boxLocation").value.trim();
+      const notes = document.getElementById("boxNotes").value.trim();
+
+      if (!code) {
+        showToast("Please enter a Box ID or label.");
+        return;
+      }
+
+      const newBox = {
+        id: "box_" + Date.now(),
+        code,
+        location: location || "Unassigned Location",
+        notes,
+        items: []
+      };
+
+      state.boxes.unshift(newBox);
+      document.getElementById("boxCode").value = "";
+      document.getElementById("boxLocation").value = "";
+      document.getElementById("boxNotes").value = "";
+
+      saveState();
+      refreshBoxSelect();
+      renderBoxes();
+      showToast("Added " + code);
+    }
+
+    function addItem() {
+      const boxId = document.getElementById("targetBoxSelect").value;
+      const name = document.getElementById("itemName").value.trim();
+      const desc = document.getElementById("itemDesc").value.trim();
+
+      if (!boxId) {
+        showToast("Create a box first.");
+        return;
+      }
+      if (!name) {
+        showToast("Please enter an item name.");
+        return;
+      }
+
+      const box = state.boxes.find(b => b.id === boxId);
+      if (!box) return;
+
+      box.items.push({
+        id: "item_" + Date.now(),
+        name,
+        desc
+      });
+
+      document.getElementById("itemName").value = "";
+      document.getElementById("itemDesc").value = "";
+
+      saveState();
+      renderBoxes();
+      showToast("Added " + name + " to " + box.code);
+    }
+
+    function deleteBox(boxId) {
+      state.boxes = state.boxes.filter(b => b.id !== boxId);
+      saveState();
+      refreshBoxSelect();
+      renderBoxes();
+      showToast("Box removed.");
+    }
+
+    function startVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast("Speech recognition is not supported in this browser.");
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        const descEl = document.getElementById("itemDesc");
+        descEl.value = descEl.value ? descEl.value + " " + transcript : transcript;
+        showToast("Voice note added.");
+      };
+      recognition.onerror = () => {
+        showToast("Could not capture voice input.");
+      };
+      recognition.start();
+    }
+
+    function exportJsonBackup() {
+      const payload = {
+        app: "BoxScan AI",
+        exportedAt: new Date().toISOString(),
+        boxes: state.boxes
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = "boxscan-ai-backup-" + stamp + ".json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("JSON backup exported. Save it to Google Drive for safekeeping.");
+    }
+
+    function triggerJsonImport() {
+      document.getElementById("jsonFileInput").click();
+    }
+
+    function handleJsonImport(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.boxes)) throw new Error("Invalid backup format");
+          state.boxes = parsed.boxes;
+          saveState(false);
+          refreshBoxSelect();
+          renderBoxes();
+          showToast("Restored " + state.boxes.length + " boxes from backup.");
+        } catch (err) {
+          showToast("Could not import JSON backup file.");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function downloadHtmlApp() {
+      const html = "<!DOCTYPE html>
+" + document.documentElement.outerHTML;
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "boxscan-ai.html";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded boxscan-ai.html—upload it to Google Drive too.");
+    }
+
+    function refreshBoxSelect() {
+      const select = document.getElementById("targetBoxSelect");
+      const currentVal = select.value;
+      select.innerHTML = "";
+      if (state.boxes.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "No boxes yet — add a box first";
+        select.appendChild(opt);
+        return;
+      }
+      for (const box of state.boxes) {
+        const opt = document.createElement("option");
+        opt.value = box.id;
+        opt.textContent = box.code + " (" + box.location + ")";
+        select.appendChild(opt);
+      }
+      if (state.boxes.some(b => b.id === currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderBoxes() {
+      const query = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const container = document.getElementById("boxList");
+      container.innerHTML = "";
+
+      let totalItems = 0;
+      for (const b of state.boxes) totalItems += b.items.length;
+      document.getElementById("summaryStats").textContent =
+        state.boxes.length + " boxes • " + totalItems + " items";
+
+      const filtered = state.boxes.filter(box => {
+        if (!query) return true;
+        const inBox =
+          box.code.toLowerCase().includes(query) ||
+          box.location.toLowerCase().includes(query) ||
+          (box.notes || "").toLowerCase().includes(query);
+        const inItems = box.items.some(
+          item =>
+            item.name.toLowerCase().includes(query) ||
+            (item.desc || "").toLowerCase().includes(query)
+        );
+        return inBox || inItems;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="small">No matching boxes found.</p>';
+        return;
+      }
+
+      for (const box of filtered) {
+        const div = document.createElement("div");
+        div.className = "box-item";
+
+        const itemsHtml = box.items.length
+          ? box.items
+              .map(
+                it =>
+                  '<span class="tag"><strong>' +
+                  escapeHtml(it.name) +
+                  "</strong>" +
+                  (it.desc ? " — " + escapeHtml(it.desc) : "") +
+                  "</span>"
+              )
+              .join("")
+          : '<span class="small">No items logged in this box yet.</span>';
+
+        div.innerHTML =
+          '<div class="box-header">' +
+            '<div><span class="box-title">' + escapeHtml(box.code) + '</span> <span class="box-loc">• ' + escapeHtml(box.location) + '</span></div>' +
+            '<button class="danger no-print" onclick="deleteBox('' + box.id + '')">Delete</button>' +
+          '</div>' +
+          (box.notes ? '<div class="small">' + escapeHtml(box.notes) + '</div>' : '') +
+          '<div class="items-tags">' + itemsHtml + '</div>';
+
+        container.appendChild(div);
+      }
+    }
+
+    document.getElementById("cloudUrl").value = cloudConfig.endpoint || "";
+    updateStatusUI();
+    refreshBoxSelect();
+    renderBoxes();
+  </script>
+</body>
+</html>
